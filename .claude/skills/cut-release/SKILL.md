@@ -89,8 +89,11 @@ gh release create v0.9.2 --target "$(git rev-parse origin/main)" \
   --title v0.9.2 --notes-file notes.md --latest
 ```
 
-The run attaches `caresets-site.zip` and `riziv-inami-site.zip` to the
-release a few minutes later.
+The run attaches `caresets-site.zip`, `riziv-inami-site.zip` and
+`inami-pages.zip` to the release a few minutes later. `inami-pages.zip` holds
+the static RIZIV-INAMI pages (list of published CareSets and glossary, FR and
+NL, no JavaScript) that are sent to RIZIV-INAMI for publication; their text is
+in `inami-pages/fr.html` and `nl.html`, built by `make_inami_pages.py`.
 
 ## 6. Check the result
 
@@ -107,7 +110,10 @@ Then, once GitHub's own "pages build and deployment" run has finished
   banner.
 - https://caresets.github.io/caresets/versions/ — v0.9.2 is first,
   marked current, with the notes; earlier releases below it.
-- The release on GitHub has both zips.
+- https://caresets.github.io/caresets/inami/fr.html and `nl.html` — the
+  static pages: overview table with the current model versions, footer reads
+  "CareSets <VERSION>"; the glossary pages link from there.
+- The release on GitHub has the three zips.
 
 Report what you checked and what you saw.
 

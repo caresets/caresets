@@ -188,6 +188,17 @@ jobs:
       - name: Build site for RIZIV-INAMI
         run: bundle exec jekyll build --config _config.yml,_config_riziv.yml --baseurl "$RIZIV_BASEURL" --destination _site_riziv
 
+      # The static RIZIV-INAMI pages: the list of published CareSets and the
+      # glossary, in FR and NL, plain HTML without JavaScript, styled with the
+      # RIZIV-INAMI stylesheet. Served at /inami/ next to each build, and
+      # zipped (inami-pages.zip) to send to RIZIV-INAMI for publication.
+      # Standard library only, so it needs none of the Python setup above.
+      - name: Build the static RIZIV-INAMI pages
+        run: |
+          python3 make_inami_pages.py --out _site_inami --zip inami-pages.zip
+          cp -r _site_inami _site_ghpages/inami
+          if [ -d _site_root ]; then cp -r _site_inami _site_root/inami; fi
+
       # ---- 3. Package ----
       - name: Create RIZIV-INAMI zip
         run: (cd _site_riziv && zip -r -q ../riziv-inami-site.zip .)
@@ -196,8 +207,8 @@ jobs:
       # next to the pages it was built with.
       - name: Add zip to the gh-pages payload
         run: |
-          cp riziv-inami-site.zip _site_ghpages/
-          if [ -d _site_root ]; then cp riziv-inami-site.zip _site_root/; fi
+          cp riziv-inami-site.zip inami-pages.zip _site_ghpages/
+          if [ -d _site_root ]; then cp riziv-inami-site.zip inami-pages.zip _site_root/; fi
 
       # caresets-site.zip is this build's own copy exactly as built (baseurl
       # included): for a release, the copy under /<tag>/. Both zips are kept
@@ -223,6 +234,13 @@ jobs:
           path: riziv-inami-site.zip
           retention-days: 90
 
+      - name: Upload RIZIV-INAMI static pages zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inami-pages
+          path: inami-pages.zip
+          retention-days: 90
+
       # A release made in the GitHub UI already exists by now (it created the
       # tag); one pushed as a bare tag gets a release here.
       - name: Attach the zips to the release
@@ -231,9 +249,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip inami-pages.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip \
+            gh release create "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip inami-pages.zip \
               --title "$GITHUB_REF_NAME" --latest \
               --notes "Content v$(cat VERSION), built from ${GITHUB_SHA::7}."
           fi
