@@ -91,9 +91,11 @@ gh release create v0.9.2 --target "$(git rev-parse origin/main)" \
 
 The run attaches `caresets-site.zip`, `riziv-inami-site.zip` and
 `inami-pages.zip` to the release a few minutes later. `inami-pages.zip` holds
-the static RIZIV-INAMI pages (list of published CareSets and glossary, FR and
-NL, no JavaScript) that are sent to RIZIV-INAMI for publication; their text is
-in `inami-pages/fr.html` and `nl.html`, built by `make_inami_pages.py`.
+only what is added to the RIZIV-INAMI site: the static pages (list of
+published CareSets and glossary, FR and NL, no JavaScript) and
+`css/caresets.css`, the few rules their stylesheet lacks. It is what is sent to
+RIZIV-INAMI for publication; the page text is in `inami-pages/fr.html` and
+`nl.html`, built by `make_inami_pages.py`.
 
 ## 6. Check the result
 

@@ -308,13 +308,19 @@ def build(out):
                         sys.exit("%s contains script" % f)
 
 
+# What RIZIV-INAMI adds to its own site: the pages and the few rules its
+# stylesheet lacks. index.html, css/index.css and media/ are their own
+# stylesheet and its assets; they stay in the github.io copy only, so the
+# pages render there as they will on the RIZIV-INAMI site.
+ZIP_FILES = [T["fr"]["list_file"], T["fr"]["gl_file"], T["nl"]["list_file"], T["nl"]["gl_file"],
+             "css/caresets.css"]
+
+
 def make_zip(out, zip_path):
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-        for dirpath, _, files in os.walk(out):
-            for f in sorted(files):
-                full = os.path.join(dirpath, f)
-                z.write(full, os.path.relpath(full, out).replace(os.sep, "/"))
-    print("%s: %d KB" % (zip_path, os.path.getsize(zip_path) // 1024))
+        for f in ZIP_FILES:
+            z.write(os.path.join(out, *f.split("/")), f)
+    print("%s: %s (%d KB)" % (zip_path, ", ".join(ZIP_FILES), os.path.getsize(zip_path) // 1024))
 
 
 def main(argv=None):
