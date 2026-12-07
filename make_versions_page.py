@@ -2,8 +2,8 @@
 Write the Versions page at the root of the published site: /versions/.
 
 One page, at one address, listing the releases - newest first, each with
-its date, content version and release notes, a link to its copy and its two
-zips; the newest is the one at the root (the published version) - and the
+its date, content version and release notes, a link to its copy and the zips
+attached to it; the newest is the one at the root (the published version) - and the
 development version (dev/). Branch previews are deliberately not listed.
 
 publish.yml runs this in its deploy step, on the gh-pages checkout, every
@@ -70,6 +70,22 @@ def github_releases(repo):
         return {}
 
 
+# The order the zips are listed in. The names changed over time (the minisite
+# zip was riziv-inami-site.zip up to v0.10.0), so each release lists the zips
+# actually attached to it.
+ZIP_ORDER = ["caresets-site.zip", "caresets-minisite-riziv.zip", "riziv-inami-site.zip",
+             "inami-pages.zip"]
+
+
+def release_zips(rel):
+    """The .zip files attached to a release; caresets-site.zip alone when the
+    API could not be read."""
+    names = [a.get("name", "") for a in rel.get("assets") or []]
+    names = [n for n in names if n.endswith(".zip")] or ["caresets-site.zip"]
+    return sorted(names, key=lambda n: (ZIP_ORDER.index(n) if n in ZIP_ORDER
+                                        else len(ZIP_ORDER), n))
+
+
 def collect():
     repo = repository()
     owner, _, name = repo.partition("/")
@@ -95,6 +111,7 @@ def collect():
             "title": (rel.get("name") or "").strip(),
             "notes": (rel.get("body") or "").replace("\r\n", "\n").strip(),
             "prerelease": bool(rel.get("prerelease")),
+            "zips": release_zips(rel),
             "current": not releases,
         })
     return {"repo": repo, "pages_url": pages_url,
@@ -138,12 +155,12 @@ def page(data, pages_dir):
             "<tr><td><strong>{tag}</strong>{badges}</td><td>{date}</td><td>{cv}</td>"
             "<td>{title}{notes}</td>"
             "<td><a href=\"{base}/{tag}/en/\">EN</a> · <a href=\"{base}/{tag}/fr/\">FR</a> · "
-            "<a href=\"{base}/{tag}/nl/\">NL</a><br>"
-            "<a href=\"{dl}/caresets-site.zip\">caresets-site.zip</a><br>"
-            "<a href=\"{dl}/riziv-inami-site.zip\">riziv-inami-site.zip</a></td></tr>".format(
+            "<a href=\"{base}/{tag}/nl/\">NL</a>{zips}</td></tr>".format(
                 tag=esc(r["tag"]), badges=badges, date=esc(r["date"]),
                 cv=esc(r["content_version"]), title=title, notes=notes_html(r["notes"]),
-                base=base, dl=dl))
+                base=base,
+                zips="".join("<br><a href=\"%s/%s\">%s</a>" % (dl, esc(z), esc(z))
+                             for z in r["zips"])))
     releases = ("<table><thead><tr><th>Release</th><th>Date</th><th>Content</th>"
                 "<th>Release notes</th><th>Open</th></tr></thead><tbody>%s</tbody></table>"
                 % "".join(rows)) if rows else "<p><em>No release yet.</em></p>"

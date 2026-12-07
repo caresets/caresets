@@ -201,20 +201,20 @@ jobs:
 
       # ---- 3. Package ----
       - name: Create RIZIV-INAMI zip
-        run: (cd _site_riziv && zip -r -q ../riziv-inami-site.zip .)
+        run: (cd _site_riziv && zip -r -q ../caresets-minisite-riziv.zip .)
 
       # Include the zip in the published site so it gets a stable, public URL
       # next to the pages it was built with.
       - name: Add zip to the gh-pages payload
         run: |
-          cp riziv-inami-site.zip inami-pages.zip _site_ghpages/
-          if [ -d _site_root ]; then cp riziv-inami-site.zip inami-pages.zip _site_root/; fi
+          cp caresets-minisite-riziv.zip inami-pages.zip _site_ghpages/
+          if [ -d _site_root ]; then cp caresets-minisite-riziv.zip inami-pages.zip _site_root/; fi
 
       # caresets-site.zip is this build's own copy exactly as built (baseurl
-      # included): for a release, the copy under /<tag>/. Both zips are kept
+      # included): for a release, the copy under /<tag>/. All three zips are kept
       # on the run as artifacts, and a release also attaches them to a GitHub
       # release named after the tag, so the latest one is always at
-      #   https://github.com/<owner>/<repo>/releases/latest/download/riziv-inami-site.zip
+      #   https://github.com/<owner>/<repo>/releases/latest/download/caresets-minisite-riziv.zip
       - name: Create built-site zip
         run: |
           (cd _site_ghpages && zip -r -q ../caresets-site.zip .)
@@ -230,8 +230,8 @@ jobs:
       - name: Upload RIZIV-INAMI zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: riziv-inami-site
-          path: riziv-inami-site.zip
+          name: caresets-minisite-riziv
+          path: caresets-minisite-riziv.zip
           retention-days: 90
 
       - name: Upload RIZIV-INAMI static pages zip artifact
@@ -249,9 +249,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip inami-pages.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" caresets-site.zip caresets-minisite-riziv.zip inami-pages.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" caresets-site.zip riziv-inami-site.zip inami-pages.zip \
+            gh release create "$GITHUB_REF_NAME" caresets-site.zip caresets-minisite-riziv.zip inami-pages.zip \
               --title "$GITHUB_REF_NAME" --latest \
               --notes "Content v$(cat VERSION), built from ${GITHUB_SHA::7}."
           fi

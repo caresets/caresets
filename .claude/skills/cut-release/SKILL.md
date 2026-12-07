@@ -98,7 +98,7 @@ gh release create v0.9.2 --target "$target" \
 gh run list --workflow publish.yml --limit 3   # a run for the tag must appear
 ```
 
-The run attaches `caresets-site.zip`, `riziv-inami-site.zip` and
+The run attaches `caresets-site.zip`, `caresets-minisite-riziv.zip` and
 `inami-pages.zip` to the release a few minutes later. `inami-pages.zip` holds
 only what is added to the RIZIV-INAMI site: the static pages (list of
 published CareSets and glossary, FR and NL, no JavaScript) and

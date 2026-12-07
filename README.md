@@ -100,15 +100,17 @@ What the build does first depends on **what you changed**:
 - **You edited something in `input/`** (or `VERSION`) → it runs the Python: regenerates `_resources/` (models, glossary, mappings). On `main` it also **snapshots `input/` to `archive/v<VERSION>/`** and commits both back. A release always regenerates.
 - **You edited anything else** (a page, layout, CSS…) → it skips Python and just builds what's committed.
 
-Each build also makes two zips, kept on the run as artifacts (90 days):
+Each build also makes three zips, kept on the run as artifacts (90 days):
 
 - **`caresets-site.zip`** — the site exactly as built for its copy.
-- **`riziv-inami-site.zip`** — the RIZIV-INAMI deployable, built without the public `url`.
+- **`caresets-minisite-riziv.zip`** — the whole CareSets minisite for the RIZIV-INAMI website, built without the public `url` (called `riziv-inami-site.zip` up to v0.10.0).
+- **`inami-pages.zip`** — only the static pages added to the RIZIV-INAMI site (list of published CareSets and glossary, FR and NL, no JavaScript) and their CSS.
 
-A release also attaches both to a GitHub release named after its tag, so the current release always has the same download links:
+A release also attaches all three to a GitHub release named after its tag, so the current release always has the same download links:
 
 - **<https://github.com/caresets/caresets/releases/latest/download/caresets-site.zip>**
-- **<https://github.com/caresets/caresets/releases/latest/download/riziv-inami-site.zip>**
+- **<https://github.com/caresets/caresets/releases/latest/download/caresets-minisite-riziv.zip>**
+- **<https://github.com/caresets/caresets/releases/latest/download/inami-pages.zip>**
 
 You do **not** run any Python locally for the site or the zips — that's the Action's job. (Pull requests are also validated by [`ci.yml`](.github/workflows/ci.yml), which builds but does not deploy.)
 
