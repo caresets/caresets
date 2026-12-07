@@ -82,11 +82,20 @@ Save the approved text to a file in the scratchpad (`notes.md`).
 ## 5. Create the release
 
 Creating the GitHub release creates the tag on `main`, which starts the
-publish run with the notes already in place:
+publish run with the notes already in place.
+
+Tag the latest commit on `main` that is **not** a `[skip ci]` commit. After a
+content change, the tip of `main` is the bot's "chore: regenerate content …
+[skip ci]" commit, and GitHub runs no workflow for a tag on such a commit: the
+release would exist but never be built. The release run regenerates the
+content itself, so tagging the commit before it loses nothing.
 
 ```sh
-gh release create v0.9.2 --target "$(git rev-parse origin/main)" \
+target=$(git log -1 --format=%H --invert-grep --grep='\[skip ci\]' origin/main)
+git log -1 --oneline "$target"     # the commit being released
+gh release create v0.9.2 --target "$target" \
   --title v0.9.2 --notes-file notes.md --latest
+gh run list --workflow publish.yml --limit 3   # a run for the tag must appear
 ```
 
 The run attaches `caresets-site.zip`, `riziv-inami-site.zip` and
