@@ -42,7 +42,7 @@ T = {
         "gl_file": "glossaire-fr.html", "gl_title": "Glossaire des CareSets",
         "other": ("nl", "NL", "nl.html", "woordenlijst-nl.html"),
         "colon": "&nbsp;:",
-        "ov_cols": ("CareSet", "Guide d'implémentation FHIR", "Version publiée", "Date"),
+        "ov_cols": ("CareSet (document métier)", "Guide d'implémentation FHIR", "Dernière version IG publiée", "Date"),
         "back": "Retour à la liste des CareSets publiés",
         "gl_intro": "Définitions des concepts cliniques et opérationnels utilisés dans les CareSets. "
                     "Cette page est une copie statique de la version {v} du glossaire.",
@@ -65,7 +65,7 @@ T = {
         "gl_file": "woordenlijst-nl.html", "gl_title": "Woordenlijst van de CareSets",
         "other": ("fr", "FR", "fr.html", "glossaire-fr.html"),
         "colon": ":",
-        "ov_cols": ("CareSet", "FHIR-implementatiegids", "Gepubliceerde versie", "Datum"),
+        "ov_cols": ("CareSet (zakelijke documentatie)", "FHIR-implementatiegids", "Laatste gepubliceerde IG-versie", "Datum"),
         "back": "Terug naar het overzicht van gepubliceerde CareSets",
         "gl_intro": "Definities van de klinische en operationele begrippen die in de CareSets gebruikt worden. "
                     "Deze pagina is een statische kopie van versie {v} van de woordenlijst.",
