@@ -16,14 +16,14 @@ GitHub builds the site for you after every change. You never run a script.
 | Address | What it is | Changes when |
 |---|---|---|
 | <https://caresets.github.io/caresets/> | **The published site**: the current release | a release is made ([section 7](#7-publish-a-release)) |
-| <https://caresets.github.io/caresets/v0.9.1/> | One release, kept exactly as it was published | never |
+| <https://caresets.github.io/caresets/v0.10.1/> | One release, kept exactly as it was published | never |
 | <https://caresets.github.io/caresets/dev/> | **Development version**: everything accepted so far | something is saved to `main` |
 | `https://caresets.github.io/caresets/branches/<name>/` | **Preview** of one proposed change | something is saved to that branch |
 | <https://caresets.github.io/caresets/versions/> | **Versions**: every release with its notes, plus `/dev/` | anything is published |
 
 Every copy except the published one has a coloured banner at the top saying
 what it is. The **footer** of every page says which copy you are on
-("Release v0.9.1", "Development version", "Branch preview …"); hold the mouse
+("Release v0.10.1", "Development version", "Branch preview …"); hold the mouse
 over it to see when it was built.
 
 **`main`** is the accepted version of the source. A **branch** is a separate
@@ -236,9 +236,8 @@ After about 5 minutes:
 - <https://caresets.github.io/caresets/v0.9.2/> exists;
 - <https://caresets.github.io/caresets/versions/> lists it first, with the
   notes;
-- the release on GitHub has two downloads: `caresets-site.zip` (the site as
-  published here) and `inami-pages.zip` (the static pages to send to
-  RIZIV-INAMI, with their CSS).
+- the release on GitHub has one zip, `inami-pages.zip`: the static pages to
+  send to RIZIV-INAMI, with their CSS.
 
 If the content of the glossary or the models changed, the maintainers also
 raise the content version (the `VERSION` file) before the release.

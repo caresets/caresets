@@ -2,7 +2,7 @@
 Write the Versions page at the root of the published site: /versions/.
 
 One page, at one address, listing the releases - newest first, each with
-its date, content version and release notes, a link to its copy and the zips
+its date, content version and release notes, a link to its copy and the zip
 attached to it; the newest is the one at the root (the published version) - and the
 development version (dev/). Branch previews are deliberately not listed.
 
@@ -70,18 +70,12 @@ def github_releases(repo):
         return {}
 
 
-# The order the zips are listed in. Each release lists the zips actually
-# attached to it.
-ZIP_ORDER = ["caresets-site.zip", "inami-pages.zip"]
-
-
 def release_zips(rel):
     """The .zip files attached to a release: none when it has none, or when the
     API could not be read."""
     names = [a.get("name", "") for a in rel.get("assets") or []]
     names = [n for n in names if n.endswith(".zip")]
-    return sorted(names, key=lambda n: (ZIP_ORDER.index(n) if n in ZIP_ORDER
-                                        else len(ZIP_ORDER), n))
+    return sorted(names)
 
 
 def collect():

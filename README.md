@@ -89,28 +89,26 @@ Every push triggers [`.github/workflows/publish.yml`](.github/workflows/publish.
 
 | You push | It appears at | What it is |
 |---|---|---|
-| a release tag, e.g. `v0.9.0` | **`/caresets/`** and `/caresets/v0.9.0/` | the published version, plus a copy of that release kept for good |
+| a release tag, e.g. `v0.10.1` | **`/caresets/`** and `/caresets/v0.10.1/` | the published version, plus a copy of that release kept for good |
 | to `main` | `/caresets/dev/` | the development version |
 | to another branch `x` | `/caresets/branches/x/` | a preview of that branch (removed when the branch is deleted) |
 
-Every copy except the published one shows a banner saying what it is, and stays out of search results. The footer says which copy you are on (e.g. "Release v0.9.0" or "Development version"); hover over it for the commit and build time.
+Every copy except the published one shows a banner saying what it is, and stays out of search results. The footer says which copy you are on (e.g. "Release v0.10.1" or "Development version"); hover over it for the commit and build time.
 
 What the build does first depends on **what you changed**:
 
 - **You edited something in `input/`** (or `VERSION`) → it runs the Python: regenerates `_resources/` (models, glossary, mappings). On `main` it also **snapshots `input/` to `archive/v<VERSION>/`** and commits both back. A release always regenerates.
 - **You edited anything else** (a page, layout, CSS…) → it skips Python and just builds what's committed.
 
-Each build also makes two zips, kept on the run as artifacts (90 days):
+Each build also makes one zip, kept on the run as an artifact (90 days):
 
-- **`caresets-site.zip`** — the site exactly as built for its copy.
 - **`inami-pages.zip`** — only the static pages added to the RIZIV-INAMI site (list of published CareSets and glossary, FR and NL, no JavaScript) and their CSS.
 
-A release also attaches both to a GitHub release named after its tag, so the current release always has the same download links:
+A release also attaches it to a GitHub release named after its tag, so the current release always has the same download link:
 
-- **<https://github.com/caresets/caresets/releases/latest/download/caresets-site.zip>**
 - **<https://github.com/caresets/caresets/releases/latest/download/inami-pages.zip>**
 
-You do **not** run any Python locally for the site or the zips — that's the Action's job. (Pull requests are also validated by [`ci.yml`](.github/workflows/ci.yml), which builds but does not deploy.)
+You do **not** run any Python locally for the site or the zip — that's the Action's job. (Pull requests are also validated by [`ci.yml`](.github/workflows/ci.yml), which builds but does not deploy.)
 
 A publish from a release replaces the root of `gh-pages`, but never touches `dev/`, `branches/`, earlier release folders, or what [`.github/gh-pages-keep`](.github/gh-pages-keep) lists.
 

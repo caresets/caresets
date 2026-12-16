@@ -1,7 +1,7 @@
 name: Build, Publish & Package
 
 # Runs the generation scripts, builds the site, publishes it to this
-# repository's gh-pages branch, and produces downloadable .zip files.
+# repository's gh-pages branch, and produces inami-pages.zip.
 #
 # Where a build lands on gh-pages (served at https://<owner>.github.io/<repo>/):
 #
@@ -14,7 +14,7 @@ name: Build, Publish & Package
 #                           their notes) and dev/
 #
 # A release tag is a version number, with or without a v: 1.0.0, v1.0.0,
-# 1.0.0-rc1. Other tags (site, uml-preview) are not releases and build nothing.
+# 1.0.0-rc1. Other tags are not releases and build nothing.
 #
 # The baseurl is a build-time setting, so each copy is simply built with its
 # own. A release replaces the root, but never dev/, branches/, an earlier
@@ -202,23 +202,12 @@ jobs:
           cp inami-pages.zip _site_ghpages/
           if [ -d _site_root ]; then cp inami-pages.zip _site_root/; fi
 
-      # caresets-site.zip is this build's own copy exactly as built (baseurl
-      # included): for a release, the copy under /<tag>/. Both zips are kept
-      # on the run as artifacts, and a release also attaches them to a GitHub
-      # release named after the tag, so the latest one is always at
+      # inami-pages.zip is kept on the run as an artifact, and a release also
+      # attaches it to a GitHub release named after the tag, so the latest one
+      # is always at
       #   https://github.com/<owner>/<repo>/releases/latest/download/inami-pages.zip
-      - name: Create built-site zip
-        run: |
-          (cd _site_ghpages && zip -r -q ../caresets-site.zip .)
-          echo "caresets-site.zip: $(du -h caresets-site.zip | cut -f1)"
-
-      - name: Upload built-site zip artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: caresets-site
-          path: caresets-site.zip
-          retention-days: 90
-
+      # It is the only zip on a release, so that nothing else can be sent to
+      # RIZIV-INAMI by mistake.
       - name: Upload RIZIV-INAMI static pages zip artifact
         uses: actions/upload-artifact@v4
         with:
@@ -228,15 +217,15 @@ jobs:
 
       # A release made in the GitHub UI already exists by now (it created the
       # tag); one pushed as a bare tag gets a release here.
-      - name: Attach the zips to the release
+      - name: Attach the zip to the release
         if: steps.target.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" caresets-site.zip inami-pages.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" inami-pages.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" caresets-site.zip inami-pages.zip \
+            gh release create "$GITHUB_REF_NAME" inami-pages.zip \
               --title "$GITHUB_REF_NAME" --latest \
               --notes "Content v$(cat VERSION), built from ${GITHUB_SHA::7}."
           fi

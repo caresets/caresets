@@ -65,7 +65,7 @@ After about 5 minutes:
 - [ ] The [Versions page](https://caresets.github.io/caresets/versions/) lists
       it first, marked "current".
 - [ ] The [release](https://github.com/caresets/caresets/releases/latest) has
-      two zips: `caresets-site.zip` and `inami-pages.zip`.
+      the zip, `inami-pages.zip`.
 
 **No build for the new version?** The release is probably on a `[skip ci]`
 commit. Make a new release with the next number, on the right commit.
@@ -78,17 +78,20 @@ CareSets, their versions or the glossary changed.
 
 ### 1. Verify the pages online
 
-Open the four pages at the address of the release. Replace `v0.10.2` with your
-version. These pages have the same content as the zip, and they no longer
-change; do not verify on `/dev/`, which can.
+Open the four published pages. These links always show the latest release, and
+the pages are the same as those in its zip. Do not verify on `/dev/`: it can
+already contain later changes.
 
 | | List of CareSets | Glossary |
 |---|---|---|
-| **FR** | `https://caresets.github.io/caresets/v0.10.2/inami/fr.html` | `https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html` |
-| **NL** | `https://caresets.github.io/caresets/v0.10.2/inami/nl.html` | `https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html` |
+| **FR** | [Liste des CareSets publiés](https://caresets.github.io/caresets/inami/fr.html) | [Glossaire des CareSets](https://caresets.github.io/caresets/inami/glossaire-fr.html) |
+| **NL** | [Overzicht van gepubliceerde CareSets](https://caresets.github.io/caresets/inami/nl.html) | [Woordenlijst van de CareSets](https://caresets.github.io/caresets/inami/woordenlijst-nl.html) |
 
 **All four pages**
 
+- [ ] The release you are sending is marked "current" on the
+      [Versions page](https://caresets.github.io/caresets/versions/). Reload
+      the four pages with **Ctrl+F5**, so that you do not see an older copy.
 - [ ] There is no yellow "development version" notice at the top.
 - [ ] The CareSets version at the bottom is the one in
       [`VERSION`](VERSION), and is the same on all four. It can be lower than
@@ -126,11 +129,9 @@ new release (Part 1), and verify again from the start with the new version.
 
 Only when every box above is ticked:
 
-1. Open the [list of releases](https://github.com/caresets/caresets/releases)
-   and find the version you verified.
-2. Under **Assets**, download **`inami-pages.zip`**. Never send
-   `caresets-site.zip`: it is a copy of the whole GitHub site, with JavaScript.
-3. Open the zip and check that it holds exactly these five files:
+1. Download the zip of the latest release:
+   <https://github.com/caresets/caresets/releases/latest/download/inami-pages.zip>
+2. Open the zip and check that it holds exactly these five files:
 
 | File | Page on their website |
 |---|---|
@@ -146,11 +147,11 @@ stylesheet is not in it. That is normal.
 ### 3. Send it
 
 Send the zip to your contact for the RIZIV-INAMI website, with the message
-below. Replace `v0.10.2` with the version you verified.
+below. Replace `[version]` with the version you verified.
 
 **Français**
 
-> Objet : Pages CareSets à publier (v0.10.2)
+> Objet : Pages CareSets à publier ([version])
 >
 > Bonjour,
 >
@@ -170,10 +171,10 @@ below. Replace `v0.10.2` with the version you verified.
 >
 > Aperçu :
 >
-> - Liste FR : https://caresets.github.io/caresets/v0.10.2/inami/fr.html
-> - Liste NL : https://caresets.github.io/caresets/v0.10.2/inami/nl.html
-> - Glossaire FR : https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html
-> - Glossaire NL : https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html
+> - Liste FR : https://caresets.github.io/caresets/inami/fr.html
+> - Liste NL : https://caresets.github.io/caresets/inami/nl.html
+> - Glossaire FR : https://caresets.github.io/caresets/inami/glossaire-fr.html
+> - Glossaire NL : https://caresets.github.io/caresets/inami/woordenlijst-nl.html
 >
 > Pourriez-vous nous prévenir lorsque les pages sont en ligne ?
 >
@@ -181,7 +182,7 @@ below. Replace `v0.10.2` with the version you verified.
 
 **Nederlands**
 
-> Onderwerp: CareSets-pagina's om te publiceren (v0.10.2)
+> Onderwerp: CareSets-pagina's om te publiceren ([version])
 >
 > Beste,
 >
@@ -200,10 +201,10 @@ below. Replace `v0.10.2` with the version you verified.
 >
 > Voorbeeld:
 >
-> - Overzicht NL: https://caresets.github.io/caresets/v0.10.2/inami/nl.html
-> - Overzicht FR: https://caresets.github.io/caresets/v0.10.2/inami/fr.html
-> - Woordenlijst NL: https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html
-> - Woordenlijst FR: https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html
+> - Overzicht NL: https://caresets.github.io/caresets/inami/nl.html
+> - Overzicht FR: https://caresets.github.io/caresets/inami/fr.html
+> - Woordenlijst NL: https://caresets.github.io/caresets/inami/woordenlijst-nl.html
+> - Woordenlijst FR: https://caresets.github.io/caresets/inami/glossaire-fr.html
 >
 > Kunt u ons laten weten wanneer de pagina's online staan?
 >
