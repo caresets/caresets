@@ -65,7 +65,7 @@ After about 5 minutes:
 - [ ] The [Versions page](https://caresets.github.io/caresets/versions/) lists
       it first, marked "current".
 - [ ] The [release](https://github.com/caresets/caresets/releases/latest) has
-      three zips.
+      two zips: `caresets-site.zip` and `inami-pages.zip`.
 
 **No build for the new version?** The release is probably on a `[skip ci]`
 commit. Make a new release with the next number, on the right commit.
@@ -77,8 +77,7 @@ commit. Make a new release with the next number, on the right commit.
 | Zip | What it is | Send it? |
 |---|---|---|
 | **`inami-pages.zip`** | The pages to add to the RIZIV-INAMI website, without JavaScript | **Yes, this one** |
-| `caresets-minisite-riziv.zip` | The whole CareSets site, with JavaScript, to host as a separate website | Only if they ask for it |
-| `caresets-site.zip` | A copy of the GitHub site | No |
+| `caresets-site.zip` | A copy of the whole GitHub site, with JavaScript | **No, never** |
 
 You only need to send it when these pages changed: the list of CareSets, their
 versions, or the glossary.

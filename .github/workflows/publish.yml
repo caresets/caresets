@@ -37,10 +37,6 @@ on:
         description: "Baseurl of the published site (empty = derived from the repo name)"
         required: false
         default: ""
-      riziv_baseurl:
-        description: "Baseurl for the RIZIV-INAMI zip (empty = domain root, or e.g. /besafeshare)"
-        required: false
-        default: ""
 
 permissions:
   contents: write        # push to gh-pages, create releases
@@ -59,7 +55,6 @@ jobs:
     env:
       # Resolution order: manual "Run workflow" input -> repo variable -> derived.
       GH_PAGES_BASEURL: ${{ github.event.inputs.gh_pages_baseurl || vars.GH_PAGES_BASEURL || '' }}
-      RIZIV_BASEURL: ${{ github.event.inputs.riziv_baseurl || vars.RIZIV_BASEURL || '' }}
       JEKYLL_ENV: production
     steps:
       - name: Checkout
@@ -182,12 +177,6 @@ jobs:
             bundle exec jekyll build --config _config.yml,_config_root.yml --baseurl "$ROOT_BASEURL" --destination _site_root
           fi
 
-      # _config_riziv.yml clears `url`, which otherwise stays pointed at the
-      # public GitHub Pages copy and makes every RIZIV page declare that copy
-      # as its canonical version.
-      - name: Build site for RIZIV-INAMI
-        run: bundle exec jekyll build --config _config.yml,_config_riziv.yml --baseurl "$RIZIV_BASEURL" --destination _site_riziv
-
       # The static RIZIV-INAMI pages: the list of published CareSets and the
       # glossary, in FR and NL, plain HTML without JavaScript, styled with the
       # RIZIV-INAMI stylesheet. Served at /inami/ next to each build, and
@@ -206,21 +195,18 @@ jobs:
           if [ -d _site_root ]; then cp -r _site_inami _site_root/inami; fi
 
       # ---- 3. Package ----
-      - name: Create RIZIV-INAMI zip
-        run: (cd _site_riziv && zip -r -q ../caresets-minisite-riziv.zip .)
-
       # Include the zip in the published site so it gets a stable, public URL
       # next to the pages it was built with.
       - name: Add zip to the gh-pages payload
         run: |
-          cp caresets-minisite-riziv.zip inami-pages.zip _site_ghpages/
-          if [ -d _site_root ]; then cp caresets-minisite-riziv.zip inami-pages.zip _site_root/; fi
+          cp inami-pages.zip _site_ghpages/
+          if [ -d _site_root ]; then cp inami-pages.zip _site_root/; fi
 
       # caresets-site.zip is this build's own copy exactly as built (baseurl
-      # included): for a release, the copy under /<tag>/. All three zips are kept
+      # included): for a release, the copy under /<tag>/. Both zips are kept
       # on the run as artifacts, and a release also attaches them to a GitHub
       # release named after the tag, so the latest one is always at
-      #   https://github.com/<owner>/<repo>/releases/latest/download/caresets-minisite-riziv.zip
+      #   https://github.com/<owner>/<repo>/releases/latest/download/inami-pages.zip
       - name: Create built-site zip
         run: |
           (cd _site_ghpages && zip -r -q ../caresets-site.zip .)
@@ -231,13 +217,6 @@ jobs:
         with:
           name: caresets-site
           path: caresets-site.zip
-          retention-days: 90
-
-      - name: Upload RIZIV-INAMI zip artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: caresets-minisite-riziv
-          path: caresets-minisite-riziv.zip
           retention-days: 90
 
       - name: Upload RIZIV-INAMI static pages zip artifact
@@ -255,9 +234,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" caresets-site.zip caresets-minisite-riziv.zip inami-pages.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" caresets-site.zip inami-pages.zip --clobber
           else
-            gh release create "$GITHUB_REF_NAME" caresets-site.zip caresets-minisite-riziv.zip inami-pages.zip \
+            gh release create "$GITHUB_REF_NAME" caresets-site.zip inami-pages.zip \
               --title "$GITHUB_REF_NAME" --latest \
               --notes "Content v$(cat VERSION), built from ${GITHUB_SHA::7}."
           fi

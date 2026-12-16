@@ -236,10 +236,9 @@ After about 5 minutes:
 - <https://caresets.github.io/caresets/v0.9.2/> exists;
 - <https://caresets.github.io/caresets/versions/> lists it first, with the
   notes;
-- the release on GitHub has three downloads: `caresets-site.zip` (the site as
-  published here), `caresets-minisite-riziv.zip` (the whole minisite for the
-  RIZIV-INAMI website) and `inami-pages.zip` (only the static pages added to
-  the RIZIV-INAMI site, with their CSS).
+- the release on GitHub has two downloads: `caresets-site.zip` (the site as
+  published here) and `inami-pages.zip` (the static pages to send to
+  RIZIV-INAMI, with their CSS).
 
 If the content of the glossary or the models changed, the maintainers also
 raise the content version (the `VERSION` file) before the release.

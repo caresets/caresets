@@ -98,8 +98,7 @@ gh release create v0.9.2 --target "$target" \
 gh run list --workflow publish.yml --limit 3   # a run for the tag must appear
 ```
 
-The run attaches `caresets-site.zip`, `caresets-minisite-riziv.zip` and
-`inami-pages.zip` to the release a few minutes later. `inami-pages.zip` holds
+The run attaches `caresets-site.zip` and `inami-pages.zip` to the release a few minutes later. `inami-pages.zip` holds
 only what is added to the RIZIV-INAMI site: the static pages (list of
 published CareSets and glossary, FR and NL, no JavaScript) and
 `css/caresets.css`, the few rules their stylesheet lacks. It is what is sent to
@@ -124,7 +123,7 @@ Then, once GitHub's own "pages build and deployment" run has finished
 - https://caresets.github.io/caresets/inami/fr.html and `nl.html` — the
   static pages: overview table with the current model versions, footer reads
   "CareSets <VERSION>"; the glossary pages link from there.
-- The release on GitHub has the three zips.
+- The release on GitHub has the two zips: `caresets-site.zip` and `inami-pages.zip`.
 
 Report what you checked and what you saw.
 

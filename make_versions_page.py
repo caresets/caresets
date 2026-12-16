@@ -70,11 +70,9 @@ def github_releases(repo):
         return {}
 
 
-# The order the zips are listed in. The names changed over time (the minisite
-# zip was riziv-inami-site.zip up to v0.10.0), so each release lists the zips
-# actually attached to it.
-ZIP_ORDER = ["caresets-site.zip", "caresets-minisite-riziv.zip", "riziv-inami-site.zip",
-             "inami-pages.zip"]
+# The order the zips are listed in. Each release lists the zips actually
+# attached to it.
+ZIP_ORDER = ["caresets-site.zip", "inami-pages.zip"]
 
 
 def release_zips(rel):
