@@ -72,17 +72,65 @@ commit. Make a new release with the next number, on the right commit.
 
 ## Part 2. Send the pages to RIZIV-INAMI
 
-### Which zip
+This is the official publication, so the order matters: **verify the pages
+online, and only then download and send the zip.** Do it when the list of
+CareSets, their versions or the glossary changed.
 
-| Zip | What it is | Send it? |
+### 1. Verify the pages online
+
+Open the four pages at the address of the release. Replace `v0.10.2` with your
+version. These pages have the same content as the zip, and they no longer
+change; do not verify on `/dev/`, which can.
+
+| | List of CareSets | Glossary |
 |---|---|---|
-| **`inami-pages.zip`** | The pages to add to the RIZIV-INAMI website, without JavaScript | **Yes, this one** |
-| `caresets-site.zip` | A copy of the whole GitHub site, with JavaScript | **No, never** |
+| **FR** | `https://caresets.github.io/caresets/v0.10.2/inami/fr.html` | `https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html` |
+| **NL** | `https://caresets.github.io/caresets/v0.10.2/inami/nl.html` | `https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html` |
 
-You only need to send it when these pages changed: the list of CareSets, their
-versions, or the glossary.
+**All four pages**
 
-### What is in `inami-pages.zip`
+- [ ] There is no yellow "development version" notice at the top.
+- [ ] The CareSets version at the bottom is the one in
+      [`VERSION`](VERSION), and is the same on all four. It can be lower than
+      the release number when only the site changed.
+- [ ] The text is complete and readable, and accents show correctly.
+- [ ] The link to the other language opens the matching page.
+
+**List of CareSets, FR and NL**
+
+- [ ] Every published CareSet is in the overview table, and has its own section
+      below it.
+- [ ] For each CareSet, the version and date in the table are those of the
+      latest version published by eHealth. The link in the second column opens
+      its guide.
+- [ ] Each CareSet name in the table opens its business document on the eHealth
+      site.
+- [ ] The links in each section open the right data model, guide and business
+      document.
+- [ ] FR and NL show the same CareSets, versions and dates.
+
+**Glossary, FR and NL**
+
+- [ ] The terms added or changed in this release are there, with the approved
+      definition.
+- [ ] Removed terms are gone.
+- [ ] FR and NL have the same terms. A term without a definition in a language
+      is left out of that page: Specimen is currently missing in NL for this
+      reason.
+- [ ] The A–Z letters and the links between terms work.
+
+**Is something wrong? Stop here and do not send anything.** Correct it, make a
+new release (Part 1), and verify again from the start with the new version.
+
+### 2. Download the zip
+
+Only when every box above is ticked:
+
+1. Open the [list of releases](https://github.com/caresets/caresets/releases)
+   and find the version you verified.
+2. Under **Assets**, download **`inami-pages.zip`**. Never send
+   `caresets-site.zip`: it is a copy of the whole GitHub site, with JavaScript.
+3. Open the zip and check that it holds exactly these five files:
 
 | File | Page on their website |
 |---|---|
@@ -92,17 +140,13 @@ versions, or the glossary.
 | `woordenlijst-nl.html` | Woordenlijst van de CareSets: next to the list in the BeSafeShare menu |
 | `css/caresets.css` | A few styles their own stylesheet does not have |
 
-Their stylesheet is not in the zip, so the pages look unstyled when opened from
-it. To see them properly, use the online preview.
+The pages look unstyled when opened from the zip, because the RIZIV-INAMI
+stylesheet is not in it. That is normal.
 
-### Send it
+### 3. Send it
 
-1. Download it from the release you just made:
-   <https://github.com/caresets/caresets/releases/latest/download/inami-pages.zip>
-2. Check the version at the bottom of `fr.html`. It is the content version, so
-   it stays the same when only the site changed.
-3. Send the zip to your contact for the RIZIV-INAMI website, with the message
-   below. Replace `v0.10.2` with your version.
+Send the zip to your contact for the RIZIV-INAMI website, with the message
+below. Replace `v0.10.2` with the version you verified.
 
 **Français**
 
@@ -124,7 +168,12 @@ it. To see them properly, use the online preview.
 > contiennent pas de JavaScript. Les liens entre ces quatre pages utilisent les
 > noms de fichiers : merci de les remplacer par les adresses de votre site.
 >
-> Aperçu : https://caresets.github.io/caresets/v0.10.2/inami/fr.html
+> Aperçu :
+>
+> - Liste FR : https://caresets.github.io/caresets/v0.10.2/inami/fr.html
+> - Liste NL : https://caresets.github.io/caresets/v0.10.2/inami/nl.html
+> - Glossaire FR : https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html
+> - Glossaire NL : https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html
 >
 > Pourriez-vous nous prévenir lorsque les pages sont en ligne ?
 >
@@ -149,13 +198,20 @@ it. To see them properly, use the online preview.
 > bevatten geen JavaScript. De links tussen deze vier pagina's gebruiken de
 > bestandsnamen: gelieve die te vervangen door de adressen op uw site.
 >
-> Voorbeeld: https://caresets.github.io/caresets/v0.10.2/inami/nl.html
+> Voorbeeld:
+>
+> - Overzicht NL: https://caresets.github.io/caresets/v0.10.2/inami/nl.html
+> - Overzicht FR: https://caresets.github.io/caresets/v0.10.2/inami/fr.html
+> - Woordenlijst NL: https://caresets.github.io/caresets/v0.10.2/inami/woordenlijst-nl.html
+> - Woordenlijst FR: https://caresets.github.io/caresets/v0.10.2/inami/glossaire-fr.html
 >
 > Kunt u ons laten weten wanneer de pagina's online staan?
 >
 > Alvast bedankt.
 
-### When the pages are online
+### 4. Check the pages on the RIZIV-INAMI website
+
+When they tell you the pages are online:
 
 - [ ] The list and the glossary are there, in FR and NL.
 - [ ] The glossary is in the BeSafeShare menu, next to the list.
