@@ -4,7 +4,7 @@ Plain HTML, no JavaScript, styled with the RIZIV-INAMI stylesheet
 (inami-pages/vendor/riziv-inami/) plus inami-pages/caresets.css. The pages
 point to the CareSets site for the current, dynamic version.
 
-    python make_inami_pages.py [--out _site_inami] [--zip inami-pages.zip]
+    python make_inami_pages.py [--out _site_inami] [--zip inami-pages.zip] [--dev]
 
 Sources:
   inami-pages/fr.html, nl.html   page text (edit these); {{overview}} and
@@ -337,15 +337,40 @@ def make_zip(out, zip_path):
     print("%s: %s (%d KB)" % (zip_path, ", ".join(ZIP_FILES), os.path.getsize(zip_path) // 1024))
 
 
+# Shown on the copies of the pages that are not the published ones (/dev/ and
+# the branch previews). Added after the zip is made, so it is never sent.
+DEV_NOTE = {
+    "fr": ("Version de développement (build actuel).", "Le contenu peut encore changer.", "Voir la version publiée"),
+    "nl": ("Ontwikkelversie (huidige build).", "De inhoud kan nog wijzigen.", "Naar de gepubliceerde versie"),
+}
+
+
+def mark_dev(out):
+    for lang in ("fr", "nl"):
+        strong, text, link = DEV_NOTE[lang]
+        for name in (T[lang]["list_file"], T[lang]["gl_file"]):
+            path = os.path.join(out, name)
+            with io.open(path, encoding="utf-8") as fh:
+                page = fh.read()
+            note = ('<div class="alert alert-warning text-center rounded-0 mb-0" role="note"><strong>%s</strong> %s '
+                    '<a class="alert-link" href="%s/inami/%s">%s</a></div>' % (strong, text, SITE, name, link))
+            page = page.replace("</head>", '<meta name="robots" content="noindex, nofollow">\n</head>', 1)
+            write(path, page.replace("<body>", "<body>\n" + note, 1))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=os.path.join(ROOT, "_site_inami"))
     ap.add_argument("--zip", help="also write the pages to this zip file")
+    ap.add_argument("--dev", action="store_true",
+                    help="mark the pages in --out (not those in the zip) as a development version")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     build(args.out)
     if args.zip:
         make_zip(args.out, args.zip)
+    if args.dev:
+        mark_dev(args.out)
 
 
 if __name__ == "__main__":
