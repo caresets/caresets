@@ -78,10 +78,10 @@ ZIP_ORDER = ["caresets-site.zip", "caresets-minisite-riziv.zip", "riziv-inami-si
 
 
 def release_zips(rel):
-    """The .zip files attached to a release; caresets-site.zip alone when the
+    """The .zip files attached to a release: none when it has none, or when the
     API could not be read."""
     names = [a.get("name", "") for a in rel.get("assets") or []]
-    names = [n for n in names if n.endswith(".zip")] or ["caresets-site.zip"]
+    names = [n for n in names if n.endswith(".zip")]
     return sorted(names, key=lambda n: (ZIP_ORDER.index(n) if n in ZIP_ORDER
                                         else len(ZIP_ORDER), n))
 
