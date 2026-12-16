@@ -132,13 +132,27 @@ def shell(lang, title, body, other_href, footer):
 
 # ---- list of CareSets ----
 
-def overview(lang, caresets, pubs):
+def business_docs(lang, body):
+    """{CareSet id: address of its business documentation on the eHealth site},
+    read from the links in each CareSet's own section."""
+    docs = {}
+    for section in re.split(r'(?=<h2\b)', body):
+        cid = re.match(r'<h2 id="([^"]+)"', section)
+        link = re.search(r'href="(https://www\.ehealth\.fgov\.be/%s/page/caresets-[^"]+)"' % lang, section)
+        if cid and link:
+            docs[cid.group(1)] = link.group(1)
+    return docs
+
+
+def overview(lang, caresets, pubs, docs):
     t = T[lang]
     rows = []
     for c in caresets:
+        if c["id"] not in docs:
+            sys.exit("inami-pages/%s.html: no business documentation link for %s" % (lang, c["id"]))
         latest = (pubs.get(c["model"]) or {}).get("latest") or {}
-        rows.append('    <tr><td><a href="#%s">%s</a></td><td><a href="%s/%s/">%s</a></td><td>%s</td><td>%s</td></tr>'
-                    % (c["id"], e(c["name"]), EHEALTH, c["guide"], e(c["guide"]),
+        rows.append('    <tr><td><a href="%s">%s</a></td><td><a href="%s/%s/">%s</a></td><td>%s</td><td>%s</td></tr>'
+                    % (docs[c["id"]], e(c["name"]), EHEALTH, c["guide"], e(c["guide"]),
                        e(latest.get("version") or "–"), short_date(latest.get("date") or "")))
     head = "".join('<th scope="col">%s</th>' % e(h) for h in t["ov_cols"])
     return "\n".join(['<table class="table table-bordered table-sm">',
@@ -280,7 +294,7 @@ def build(out):
         for key in ("{{overview}}", "{{as_of}}"):
             if key not in body:
                 sys.exit("inami-pages/%s.html: %s is missing" % (lang, key))
-        body = body.replace("{{overview}}", overview(lang, caresets, pubs))
+        body = body.replace("{{overview}}", overview(lang, caresets, pubs, business_docs(lang, body)))
         body = body.replace("{{as_of}}", long_date(fetched or today, lang).replace(" ", "&nbsp;"))
         write(os.path.join(out, t["list_file"]), shell(lang, t["list_title"], body.strip(), t["other"][2], footer))
 
