@@ -212,7 +212,10 @@ exactly what will be published.
 1. Open <https://github.com/caresets/caresets/releases/new>.
 2. **Choose a tag** → type the new version, e.g. `v0.9.2` → **Create new
    tag**. Target: `main`. A tag starts with `v` and a number, and is never
-   reused: the next release is the next number.
+   reused: the next release is the next number. If the newest commit on `main`
+   says `[skip ci]`, pick an earlier one as the target: see
+   [RELEASING.md](RELEASING.md#3-create-the-release), which also explains how
+   to send the pages to RIZIV-INAMI.
 3. **Release title**: the same version.
 4. **Describe this release**: the release notes — what changed for readers,
    in a few lines:
