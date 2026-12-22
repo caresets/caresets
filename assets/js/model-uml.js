@@ -195,6 +195,9 @@
     });
   }
 
+  // model-export.js needs the same parents for the XMI
+  window.CARESETS_MODELS = { resolveParent: resolveParent };
+
   // ---------------------------------------------------------------- rendering
   function options() {
     return {

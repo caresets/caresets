@@ -507,6 +507,8 @@ def xmi_id(*parts):
     return "id_" + re.sub(r"[^A-Za-z0-9]", "_", "_".join(parts))
 
 
+# assets/js/model-export.js is a port of this, for the model viewer's XMI button.
+# Both give the same text for the same model: change one, change the other.
 def xmi_ea(chain, lang):
     model = chain[0][0]
     pkg = xmi_id(model["name"], "pkg")
