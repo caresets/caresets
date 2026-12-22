@@ -347,7 +347,23 @@
         });
     }
   
-    function processStructureDefinition(sd) {
+    // A model that is not one of the site's files: a spreadsheet imported by
+    // model-import.js. It is shown the same way, and is gone on reload.
+    document.addEventListener('caresets:show-model', function(ev) {
+      var sd = ev.detail.sd;
+      structureDefinition = sd;
+      modelName = sd.name;
+      targetElementPath = null;
+      document.getElementById('modelSelector').value = '';
+      document.getElementById('modelDescription').innerHTML = '';
+      document.getElementById('modelDocumentation').style.display = 'none';
+      // the address should not go on naming the model shown before
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      processStructureDefinition(sd, true);
+      document.dispatchEvent(new CustomEvent('caresets:model-loaded', { detail: { sd: sd, file: sd.name, local: true } }));
+    });
+
+    function processStructureDefinition(sd, local) {
       if (sd.resourceType !== 'StructureDefinition') {
         showError('Invalid resource: expected StructureDefinition, got ' + sd.resourceType);
         return;
@@ -368,7 +384,8 @@
       renderMetadata(sd);
 
       // Load and display custom markdown content for this model
-      loadModelDocumentation(sd);
+      // (not for an imported one: the request would send its name to the server)
+      if (!local) loadModelDocumentation(sd);
 
       // Display elements
       var elements = sd.snapshot && sd.snapshot.element ? sd.snapshot.element : (sd.differential && sd.differential.element ? sd.differential.element : null);

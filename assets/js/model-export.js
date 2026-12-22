@@ -1,7 +1,8 @@
 /* The download buttons of the model viewer:
  *   Word  a table of the elements (the file itself is made by model-docx.js)
  *   XMI   UML 2.1 XMI, for Enterprise Architect and other UML tools
- *   JSON  the FHIR StructureDefinition, exactly as the site serves it
+ *   JSON  the FHIR StructureDefinition, exactly as the site serves it (or as
+ *         model-import.js built it from a spreadsheet)
  *
  * The XMI is built here, from the model on screen, so it cannot fall behind
  * the model. It is a port of xmi_ea() in generate_model_diagrams.py and gives
@@ -267,6 +268,10 @@
     });
     onClick('btnDownloadFhir', function (m) {
       var file = 'StructureDefinition-' + m.file + '.json';
+      if (m.local) {   // imported from a spreadsheet: there is no file to fetch
+        save(JSON.stringify(m.sd, null, 2), file, 'application/fhir+json');
+        return Promise.resolve();
+      }
       return fetch((config.baseUrl || '') + '/_resources/models/' + file).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.blob();
