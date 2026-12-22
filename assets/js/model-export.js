@@ -1,4 +1,5 @@
-/* The standard-format downloads of the model viewer:
+/* The download buttons of the model viewer:
+ *   Word  a table of the elements (the file itself is made by model-docx.js)
  *   XMI   UML 2.1 XMI, for Enterprise Architect and other UML tools
  *   JSON  the FHIR StructureDefinition, exactly as the site serves it
  *
@@ -189,6 +190,22 @@
     return L.join('\n');
   }
 
+  // ---------------------------------------------------------------- Word
+  // Every element of the model, inherited ones included, in model order.
+  // Paths leave out the model's own name (it is the title) and FHIR's [x].
+  function tableRows(sd, lang) {
+    return ((sd.snapshot || sd.differential || {}).element || []).filter(function (e) {
+      return nested(e) && !NOISE[e.path.split('.').pop()];
+    }).map(function (e) {
+      return [
+        relOf(e).replace(/\[x\]/g, '') + (e.sliceName ? ':' + e.sliceName : ''),
+        typesOf(e),
+        (e.min == null ? 0 : e.min) + '..' + (e.max == null ? '1' : e.max),
+        text(e, 'definition', lang) || text(e, 'short', lang)
+      ];
+    });
+  }
+
   // Under Node (comparing with the Python output) there is no page to wire up.
   if (typeof module !== 'undefined' && module.exports) { module.exports = { toXmi: toXmi }; return; }
 
@@ -236,6 +253,17 @@
       return buildChain(m.sd).then(function (chain) {
         save(toXmi(chain, lang), m.sd.name + '-' + lang + '.xmi', 'application/xml;charset=utf-8');
       });
+    });
+    onClick('btnDownloadWord', function (m) {
+      var blob = window.CARESETS_DOCX({
+        title: text(m.sd, 'title', lang) || m.sd.name,
+        intro: [text(m.sd, 'description', lang), [m.sd.url, m.sd.version].filter(Boolean).join(' | ')],
+        headings: JSON.parse(document.getElementById('btnDownloadWord').dataset.headings),
+        rows: tableRows(m.sd, lang),
+        lang: lang
+      });
+      save(blob, m.sd.name + '-' + lang + '.docx', blob.type);
+      return Promise.resolve();
     });
     onClick('btnDownloadFhir', function (m) {
       var file = 'StructureDefinition-' + m.file + '.json';
