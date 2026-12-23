@@ -60,7 +60,7 @@
   function buildTree(sd) {
     var root = { name: sd.name, kind: 'concept', children: [], el: null };
     var byRel = { '': root };
-    var elements = ((sd.snapshot || {}).element || []).filter(function (e) {
+    var elements = ((sd.snapshot || sd.differential || {}).element || []).filter(function (e) {
       return e.path && e.path.indexOf('.') > 0 && !NOISE[e.path.split('.').pop()];
     });
     var hasChild = {};
