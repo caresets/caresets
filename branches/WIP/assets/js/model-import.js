@@ -313,6 +313,13 @@
       if (model) document.dispatchEvent(new CustomEvent('caresets:show-model', { detail: { sd: model.sd } }));
     }
 
+    // The view is below the list. Without this, choosing a model can change
+    // nothing on the screen.
+    function reveal(target) {
+      var tabs = document.querySelector('.view-tabs').getBoundingClientRect();
+      if (tabs.top < 0 || tabs.bottom > window.innerHeight * 0.6) target.scrollIntoView({ behavior: 'instant' });
+    }
+
     function list() {
       var body = table.tBodies[0];
       body.textContent = '';
@@ -329,7 +336,10 @@
           return b;
         }
         var title = m.sd.title || m.sd.name;
-        var open = action(title, function () { show(m); });
+        var open = action(title, function () {
+          show(m);
+          reveal(document.getElementById('modelTitle'));
+        });
         if (m === current) { row.className = 'is-current'; open.setAttribute('aria-current', 'true'); }
         row.insertCell().textContent = m.file + (m.sheet && !/\.csv$/i.test(m.file) ? ' \u203a ' + m.sheet : '');
         row.insertCell().textContent = m.count;
@@ -367,7 +377,7 @@
         notice.textContent = '';
         notice.hidden = !lines.length;
         lines.forEach(function (line) { notice.appendChild(document.createElement('div')).textContent = line; });
-        if (first) show(first);
+        if (first) { show(first); reveal(button); }
       });
     });
 
