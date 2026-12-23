@@ -291,6 +291,9 @@
         if (!sets.length) throw fail('no_data');
         return sets.map(function (set) {
           var model = toModel(set, modelInfo(sheets, set.name), glossarySystem);
+          model.set = set;             // kept to rebuild it with translations
+          model.info = modelInfo(sheets, set.name);
+          model.translated = [];       // {record, key, lang, source}: made by the browser
           model.file = file.name;
           model.sheet = set.name;
           return model;
@@ -311,8 +314,126 @@
       current = model;
       view.hidden = !model;
       list();
-      if (model) document.dispatchEvent(new CustomEvent('caresets:show-model', { detail: { sd: model.sd } }));
+      translationTools();
+      draw();
     }
+    function draw() {
+      if (current) document.dispatchEvent(new CustomEvent('caresets:show-model', { detail: { sd: current.sd } }));
+    }
+
+    // ---- translation: empty French and Dutch cells, from the English ones.
+    // The browser's own translator (Chrome, Edge) does it on this computer, so
+    // the texts are not sent anywhere and the site needs no key. What it makes
+    // is listed for a person to check and correct.
+    var translate = document.getElementById('btnTranslate');
+    var progress = document.getElementById('translateStatus');
+    var review = document.getElementById('translations');
+    var busy = false;
+    var SILENCE = 60000;   // give up when a download shows no progress this long
+
+    function emptyCells(model) {
+      var cells = [];
+      model.set.records.forEach(function (record) {
+        ['short', 'definition'].forEach(function (field) {
+          var source = record[field + '_en'];
+          if (source) ['fr', 'nl'].forEach(function (lang) {
+            var key = field + '_' + lang;
+            if (!record[key] && !model.translated.some(function (t) { return t.record === record && t.key === key; })) {
+              cells.push({ record: record, key: key, lang: lang, source: source });
+            }
+          });
+        });
+      });
+      return cells;
+    }
+
+    function rebuild(model) { Object.assign(model, toModel(model.set, model.info, glossarySystem)); }
+
+    function translationTools() {
+      var n = current ? emptyCells(current).length : 0;
+      translate.hidden = !n;
+      translate.textContent = ui.translate.replace('{n}', n);
+      if (!busy) progress.textContent = '';
+      var made = current ? current.translated : [];
+      review.hidden = !made.length;
+      review.querySelector('summary').textContent = ui.review.replace('{n}', made.length);
+      var body = review.querySelector('tbody');
+      body.textContent = '';
+      made.forEach(function (t) {
+        var model = current, row = body.insertRow();
+        row.insertCell().textContent = t.record.name;
+        row.insertCell().textContent = t.lang;
+        row.insertCell().textContent = t.source;
+        var box = document.createElement('textarea');
+        box.value = t.record[t.key] || '';
+        box.lang = t.lang;
+        box.rows = Math.min(8, Math.ceil(box.value.length / 18) || 1);
+        box.setAttribute('aria-label', t.record.name + ' (' + t.lang + ')');
+        box.addEventListener('change', function () {
+          t.record[t.key] = clean(box.value);   // emptied: the English shows again
+          rebuild(model);
+          if (model === current) draw();
+        });
+        row.insertCell().appendChild(box);
+      });
+    }
+
+    // Must be called in the click itself: the browser only downloads a
+    // language on a user's action.
+    function translator(lang) {
+      var stop = new AbortController(), timer;
+      function wait() { clearTimeout(timer); timer = setTimeout(function () { stop.abort(); }, SILENCE); }
+      wait();
+      return window.Translator.create({
+        sourceLanguage: 'en', targetLanguage: lang, signal: stop.signal,
+        monitor: function (m) {
+          m.addEventListener('downloadprogress', function (e) {
+            wait();
+            progress.textContent = ui.downloading + ' ' + lang + ' ' + Math.floor(e.loaded * 100) + '%';
+          });
+        }
+      }).finally(function () { clearTimeout(timer); });
+    }
+
+    translate.addEventListener('click', function () {
+      if (busy || !current) return;
+      if (!window.Translator) { progress.textContent = ui.unsupported; return; }
+      var model = current, cells = emptyCells(model), done = [];
+      busy = translate.disabled = true;
+      progress.textContent = ui.translating;
+      var langs = ['fr', 'nl'].filter(function (l) { return cells.some(function (c) { return c.lang === l; }); });
+      Promise.all(langs.map(function (lang) {
+        var made = {};   // the same English text gets the same translation
+        return translator(lang).then(function (engine) {
+          progress.textContent = ui.translating;
+          return cells.filter(function (c) { return c.lang === lang; }).reduce(function (before, c) {
+            return before.then(function () { return made[c.source] || engine.translate(c.source); }).then(function (text) {
+              made[c.source] = text;
+              if (clean(text)) done.push({ cell: c, text: clean(text) });
+            });
+          }, Promise.resolve()).finally(function () { engine.destroy(); });
+        }).then(function () { return null; }, function (e) {
+          console.error('Translation error:', lang, e);
+          return ui.failed + ' ' + lang + ' \u2013 ' + (e.name === 'NotAllowedError' ? ui.retry : e.name === 'NotSupportedError' ? ui.unsupported : e.message || e.name);
+        });
+      })).then(function (problems) {
+        cells.forEach(function (c) {          // in the order of the sheet
+          done.forEach(function (d) {
+            if (d.cell !== c) return;
+            c.record[c.key] = d.text;
+            model.translated.push(c);
+          });
+        });
+        rebuild(model);
+        busy = translate.disabled = false;
+        // the model may have been left, removed or imported again meanwhile
+        if (model === current) {
+          translationTools();
+          if (done.length) { review.open = true; draw(); }
+        } else translationTools();
+        progress.textContent = problems.filter(Boolean).join(' ');
+      });
+    });
 
     // The view is below the list. Without this, choosing a model can change
     // nothing on the screen.
