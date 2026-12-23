@@ -5,6 +5,13 @@
     var targetElementPath = null;
     var modelsMap = {}; // Map of URL -> {name, file, title}
 
+    // The Work page (_layouts/model-viewer.html, workspace) uses this script for
+    // models imported by model-import.js: no selector, and nothing in the URL.
+    var viewer = document.getElementById('modelViewerMain').dataset;
+    var workspace = 'workspace' in viewer;
+    // where links to published models go
+    var viewerPath = viewer.viewerPath || window.location.pathname;
+
     // Glossary configuration - read from data attributes set by Jekyll in HTML
     function getGlossaryConfig() {
       // Default values
@@ -116,7 +123,7 @@
       // ?model= is the only attacker-controllable input on the page and it is
       // interpolated into a fetch path. Accept a bare model name only, so it
       // cannot walk out of _resources/models/ with ../ or a query string.
-      modelName = sanitizeModelName(urlParams.get('model'));
+      if (!workspace) modelName = sanitizeModelName(urlParams.get('model'));
 
       // Get element path from URL fragment (e.g., #Patient.identifier)
       if (window.location.hash) {
@@ -131,7 +138,10 @@
       var vsIndexUrl = ((window.SITE_CONFIG && window.SITE_CONFIG.baseUrl) || '') + '/_resources/valuesets.json';
       var pubUrl = ((window.SITE_CONFIG && window.SITE_CONFIG.baseUrl) || '') + '/_resources/models-publications.json';
       Promise.all([loadConceptMap(), loadValueSetIndex(vsIndexUrl), loadPublications(pubUrl), loadModelsList()]).then(function() {
-        if (modelName) {
+        if (workspace) {
+          // imported before the glossary mappings and model links were in
+          if (structureDefinition) processStructureDefinition(structureDefinition, true);
+        } else if (modelName) {
           initializeModel();
         } else {
           document.getElementById('modelTitle').innerHTML = '<h1>Select a model from the dropdown above</h1>';
@@ -141,7 +151,7 @@
       document.getElementById('expandAllBtn').addEventListener('click', expandAll);
       document.getElementById('collapseAllBtn').addEventListener('click', collapseAll);
       document.getElementById('downloadBtn').addEventListener('click', handleDownload);
-      document.getElementById('modelSelector').addEventListener('change', handleModelSelection);
+      if (!workspace) document.getElementById('modelSelector').addEventListener('change', handleModelSelection);
     });
   
     // element path -> {code, display}, from the published ConceptMap.
@@ -260,7 +270,7 @@
     function populateModelSelector(modelFiles) {
       var selector = document.getElementById('modelSelector');
 
-      if (modelFiles.length === 0) {
+      if (modelFiles.length === 0 && selector) {
         selector.innerHTML = '<option value="">No models available</option>';
         return Promise.resolve();
       }
@@ -298,6 +308,7 @@
       });
 
       return Promise.all(promises).then(function(models) {
+        if (!selector) return;
         models.sort(function(a, b) {
           return a.title.localeCompare(b.title);
         });
@@ -347,7 +358,19 @@
         });
     }
   
-    function processStructureDefinition(sd) {
+    // A model that is not one of the site's files: a spreadsheet imported by
+    // model-import.js on the Work page. Shown the same way.
+    document.addEventListener('caresets:show-model', function(ev) {
+      var sd = ev.detail.sd;
+      structureDefinition = sd;
+      modelName = sd.name;
+      targetElementPath = null;
+      document.getElementById('modelDescription').innerHTML = '';
+      processStructureDefinition(sd, true);
+      document.dispatchEvent(new CustomEvent('caresets:model-loaded', { detail: { sd: sd, file: sd.name, local: true } }));
+    });
+
+    function processStructureDefinition(sd, local) {
       if (sd.resourceType !== 'StructureDefinition') {
         showError('Invalid resource: expected StructureDefinition, got ' + sd.resourceType);
         return;
@@ -368,7 +391,8 @@
       renderMetadata(sd);
 
       // Load and display custom markdown content for this model
-      loadModelDocumentation(sd);
+      // (not for an imported one: the request would send its name to the server)
+      if (!local) loadModelDocumentation(sd);
 
       // Display elements
       var elements = sd.snapshot && sd.snapshot.element ? sd.snapshot.element : (sd.differential && sd.differential.element ? sd.differential.element : null);
@@ -789,7 +813,7 @@
           // Check if the code itself is a URL pointing to a model in our collection
           if (typeStr && modelsMap[typeStr]) {
             var modelInfo = modelsMap[typeStr];
-            var modelViewerUrl = window.location.pathname + '?model=' + encodeURIComponent(modelInfo.file);
+            var modelViewerUrl = viewerPath + '?model=' + encodeURIComponent(modelInfo.file);
             typeStr = '<a href="' + escapeAttr(modelViewerUrl) + '" title="View ' + escapeAttr(modelInfo.title) + ' model">' +
                       escapeHtml(modelInfo.name) + '</a>';
             hasHtmlInTypes = true;
@@ -803,7 +827,7 @@
 
             if (modelInfo) {
               // Create a link to the model viewer for this target
-              var modelViewerUrl = window.location.pathname + '?model=' + encodeURIComponent(modelInfo.file);
+              var modelViewerUrl = viewerPath + '?model=' + encodeURIComponent(modelInfo.file);
               typeStr = '<a href="' + escapeAttr(modelViewerUrl) + '" title="View ' + escapeAttr(modelInfo.title) + ' model">' +
                         escapeHtml(modelInfo.name) + '</a>';
               hasHtmlInTypes = true;
@@ -818,7 +842,7 @@
 
             if (modelInfo) {
               // Create a link to the model viewer for this profile
-              var modelViewerUrl = window.location.pathname + '?model=' + encodeURIComponent(modelInfo.file);
+              var modelViewerUrl = viewerPath + '?model=' + encodeURIComponent(modelInfo.file);
               typeStr = '<a href="' + escapeAttr(modelViewerUrl) + '" title="View ' + escapeAttr(modelInfo.title) + ' model">' +
                         escapeHtml(modelInfo.name) + '</a>';
               hasHtmlInTypes = true;
