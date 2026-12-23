@@ -290,6 +290,9 @@
   // Under Node (comparing with the Python output) there is no page to wire up.
   if (typeof module !== 'undefined' && module.exports) { module.exports = { toXmi: toXmi, toFsh: toFsh }; return; }
 
+  // model-prompt.js puts the FSH in the prompt
+  window.CARESETS_EXPORT = { toFsh: toFsh, text: text };
+
   // ---------------------------------------------------------------- the buttons
   var current = null;   // {sd, file} of the model shown
 

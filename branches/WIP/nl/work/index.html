@@ -416,7 +416,7 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
   <div style="margin: 20px 0;">
     <button type="button" id="btnImport" style="padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;">Modellen importeren</button>
     <input type="file" id="importFile" accept=".xlsx,.csv" multiple aria-label="Modellen importeren" hidden>
-    <div id="importNotice" role="status" data-messages='{"duplicates":"naam al gebruikt, overgeslagen:","cardinality":"min/max niet begrepen, 0..1 gebruikt:","no_data":"geen blad met een kolom “Name” en minstens één element gevonden.","unreadable":"dit bestand kon niet worden gelezen. Gebruik een .xlsx- of .csv-bestand.","remove":"Verwijderen"}' hidden style="margin-top: 12px; padding: 10px 15px; background: #fff8e1; border-left: 4px solid #c77700; border-radius: 4px;"></div>
+    <div id="importNotice" role="status" data-messages='{"translate":"{n} lege cellen naar het Frans en Nederlands vertalen (AI)","translating":"Bezig met vertalen…","downloading":"De browser downloadt zijn vertaalmodel:","review":"AI-vertalingen om na te kijken: {n}","unsupported":"Deze browser heeft geen ingebouwde vertaler. Gebruik een recente Chrome of Edge op een computer.","failed":"Niet vertaald:","retry":"klik opnieuw op de knop om verder te gaan.","duplicates":"naam al gebruikt, overgeslagen:","cardinality":"min/max niet begrepen, 0..1 gebruikt:","no_data":"geen blad met een kolom “Name” en minstens één element gevonden.","unreadable":"dit bestand kon niet worden gelezen. Gebruik een .xlsx- of .csv-bestand.","remove":"Verwijderen"}' hidden style="margin-top: 12px; padding: 10px 15px; background: #fff8e1; border-left: 4px solid #c77700; border-radius: 4px;"></div>
     <div class="table-wrapper"><table id="importedModels" class="metadata-table" style="width: 100%; margin-top: 16px; border-collapse: collapse;" hidden>
       <thead><tr>
 <th>Model</th>
@@ -427,6 +427,21 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
 </tr></thead>
       <tbody></tbody>
     </table></div>
+    
+    <button type="button" id="btnTranslate" style="margin-top: 12px; padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;" hidden></button>
+    <div id="translateStatus" role="status"></div>
+    <details id="translations" style="margin-top: 12px;" hidden>
+      <summary style="cursor: pointer;"></summary>
+      <div class="table-wrapper"><table class="metadata-table" style="width: 100%; border-collapse: collapse;">
+        <thead><tr>
+<th>Element</th>
+<th>Taal</th>
+<th>English</th>
+<th>Vertaling (AI)</th>
+</tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
   </div>
   
 
@@ -618,6 +633,17 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
       <button type="button" id="btnDownloadFhir" title="Het logische FHIR-model dat deze pagina toont" style="padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;">FHIR StructureDefinition (JSON)</button>
       <button type="button" id="btnDownloadFsh" title="Het logische model in FHIR Shorthand, met ingesprongen geneste elementen" style="padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;">FHIR Shorthand (FSH)</button>
     </div>
+    
+    <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <span>Nakijken door een AI:</span>
+      <button type="button" id="btnPromptFull" title="Voor elke AI, ook een lokale zonder internettoegang" style="padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;">Prompt kopiëren (met de regels)</button>
+      <button type="button" id="btnPromptLinks" title="Korter: voor een AI die links kan openen of de caresets-repository heeft" style="padding: 5px 15px; background: #5c5962; color: white; border: none; border-radius: 4px; cursor: pointer;">Prompt kopiëren (met links naar de regels)</button>
+    </div>
+    <div id="promptStatus" role="status" data-messages='{"copied":"Gekopieerd. Plak het in uw AI. De prompt bevat het hele model.","not_copied":"Kopiëren lukte niet; neem de tekst hieronder.","failed":"De prompt kon niet worden gemaakt:"}'></div>
+    <details id="promptPreview" style="margin-top: 8px;" hidden>
+      <summary style="cursor: pointer;">De prompt bekijken</summary>
+      <textarea readonly rows="16" aria-label="De prompt bekijken" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;"></textarea>
+    </details>
   </div>
 
   
@@ -625,8 +651,9 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
 </main>
 
 <style>
-  #importNotice[hidden], #importedModels[hidden], #modelView[hidden] { display: none !important; }
-  #importedModels th { text-align: left; padding: 6px; border: 1px solid #ddd; }
+  #importNotice[hidden], #importedModels[hidden], #btnTranslate[hidden], #translations[hidden], #modelView[hidden] { display: none !important; }
+  #translations textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  #importedModels th, #translations th { text-align: left; padding: 6px; border: 1px solid #ddd; }
   #importedModels tr.is-current td { background: #e3edf7; }
   .work-action { background: none; border: 0; padding: 0; font: inherit; color: #0366d6; cursor: pointer; text-align: left; }
   .work-action:hover, .work-action:focus-visible { text-decoration: underline; }
@@ -638,7 +665,7 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
   .view-tabs [role="tab"][aria-selected="true"] { color: #27262b; border-bottom-color: #5c5962; }
 </style>
 
-<script type="text/javascript" src="/caresets/branches/WIP/assets/js/model-viewer.js?v=9305275"></script>
+<script type="text/javascript" src="/caresets/branches/WIP/assets/js/model-viewer.js?v=1949772"></script>
 
 <style>
 .metadata-table td {
@@ -762,13 +789,14 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
   z-index: 0;
 }
 </style>
-<script src="/caresets/branches/WIP/assets/js/vendor/graphre.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/vendor/nomnoml.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/model-uml.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/model-concept.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/model-docx.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/model-export.js?v=9305275"></script>
-<script src="/caresets/branches/WIP/assets/js/model-import.js?v=9305275"></script>
+<script src="/caresets/branches/WIP/assets/js/vendor/graphre.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/vendor/nomnoml.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-uml.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-concept.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-docx.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-export.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-prompt.js?v=1949772"></script>
+<script src="/caresets/branches/WIP/assets/js/model-import.js?v=1949772"></script>
 
           
 
@@ -779,7 +807,7 @@ html body.riziv-themed .riziv-header { top: var(--copy-strip-h); }
 <footer>
   
 
-  <span style="cursor: help" title="Built from WIP @ 9305275, 2026-12-23 10:54 UTC">Voorbeeld van branch WIP | Content version 0.10.0</span>
+  <span style="cursor: help" title="Built from WIP @ 1949772, 2026-12-23 11:07 UTC">Voorbeeld van branch WIP | Content version 0.10.0</span>
 | <a href="/caresets/versions/">Versies</a> | Copyright © 2025 RIZIV-INAMI
 
 
