@@ -133,7 +133,8 @@
       var columns = {}, group = '';
       headings.forEach(function (heading, c) {
         group = norm((sheet.rows[h - 1] || [])[c]) || group;
-        var key = COLUMNS[heading];
+        // `Description (FR)` and `Description FR` are the same column
+        var key = COLUMNS[heading.replace(/ ?\((en|fr|nl)\)$/, ' $1')];
         // `Code` appears once per mapping; only the group tells them apart
         if (heading === 'code') key = /snomed/.test(group) ? 'snomed' : /glossary/.test(group) ? 'glossary' : null;
         if (key && !(key in columns)) columns[key] = c;

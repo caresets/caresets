@@ -3,6 +3,7 @@
  *   XMI   UML 2.1 XMI, for Enterprise Architect and other UML tools
  *   JSON  the FHIR StructureDefinition, exactly as the site serves it (or as
  *         model-import.js built it from a spreadsheet)
+ *   FSH   the same logical model in FHIR Shorthand, in the page's language
  *
  * The XMI is built here, from the model on screen, so it cannot fall behind
  * the model. It is a port of xmi_ea() in generate_model_diagrams.py and gives
@@ -191,6 +192,85 @@
     return L.join('\n');
   }
 
+  // ---------------------------------------------------------------- FSH
+  // The elements as nested, indented rules. `parent` is the model that sd
+  // specialises, when it is one of ours: its elements are constrained, not
+  // added again. Texts are in one language, as in the XMI and the Word table.
+  function toFsh(sd, parent, lang) {
+    function str(s) {
+      return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        .replace(/\r\n?/g, '\n').replace(/\n/g, '\\n').replace(/\t/g, ' ') + '"';
+    }
+    function types(e, group) {
+      if (e.contentReference) return 'contentReference ' + e.contentReference;
+      var out = (e.type || []).map(function (t) {
+        var targets = t.targetProfile || [];
+        return targets.length ? t.code + '(' + targets.join(' or ') + ')' : t.code;
+      });
+      return out.join(' or ') || (group ? 'BackboneElement' : 'Element');
+    }
+
+    var L = ['Logical: ' + sd.name, 'Parent: ' + (TRIVIAL[lastSeg(sd.baseDefinition)] ? lastSeg(sd.baseDefinition) : sd.baseDefinition),
+      'Id: ' + sd.id];
+    var title = text(sd, 'title', lang), description = text(sd, 'description', lang);
+    if (title) L.push('Title: ' + str(title));
+    if (description) L.push('Description: ' + str(description));
+    var traits = (sd.extension || []).filter(function (x) { return /\/structuredefinition-type-characteristics$/.test(x.url); });
+    if (traits.length) L.push('Characteristics: ' + traits.map(function (x) { return '#' + x.valueCode; }).join(', '));
+    L.push('* ^url = ' + str(sd.url));
+    if (sd.version) L.push('* ^version = ' + str(sd.version));
+    if (sd.status) L.push('* ^status = #' + sd.status);
+    if (sd.experimental != null) L.push('* ^experimental = ' + sd.experimental);
+    if (sd.date) L.push('* ^date = ' + str(sd.date));
+    if (sd.publisher) L.push('* ^publisher = ' + str(text(sd, 'publisher', lang)));
+
+    var inherited = {};
+    if (parent) ((parent.snapshot || parent.differential || {}).element || []).forEach(function (e) { inherited[relOf(e)] = true; });
+
+    // Each element goes under its nearest ancestor in the list, wherever in
+    // the list it is; one that has none there keeps its longer path.
+    var root = { rel: '', children: [] }, byRel = { '': root };
+    var nodes = ((sd.differential || sd.snapshot || {}).element || []).filter(function (e) {
+      return nested(e) && !NOISE[relOf(e)];
+    }).map(function (e) { return (byRel[relOf(e)] = { rel: relOf(e), e: e, children: [] }); });
+    nodes.forEach(function (n) {
+      var up = n.rel;
+      do { up = up.split('.').slice(0, -1).join('.'); } while (!byRel[up]);
+      n.path = up ? n.rel.slice(up.length + 1) : n.rel;
+      byRel[up].children.push(n);
+    });
+
+    function write(n, indent) {
+      var e = n.e, rule = indent + '* ' + n.path, bounds = e.min + '..' + e.max;
+      var short = text(e, 'short', lang), definition = text(e, 'definition', lang);
+      var added = e.min != null && e.max != null && !inherited[n.rel];
+      if (added) {
+        L.push(rule + ' ' + bounds + (e.mustSupport ? ' MS' : '') + (e.isSummary ? ' SU' : '') + (e.isModifier ? ' ?!' : '') + ' ' +
+          types(e, n.children.length) + ' ' + str(short || definition || n.path) +
+          (definition && definition !== short ? ' ' + str(definition) : ''));
+      } else {
+        if (e.min != null && e.max != null) L.push(rule + ' ' + bounds);
+        if ((e.type || []).length) L.push(rule + ' only ' + types(e));
+        if (short) L.push(rule + ' ^short = ' + str(short));
+        if (definition) L.push(rule + ' ^definition = ' + str(definition));
+      }
+      if (e.comment) L.push(rule + ' ^comment = ' + str(text(e, 'comment', lang)));
+      (e.type || []).forEach(function (t, i) {
+        (t.profile || []).forEach(function (p, k) { L.push(rule + ' ^type[' + i + '].profile[' + k + '] = ' + str(p)); });
+      });
+      (e.code || []).forEach(function (c, i) {
+        var code = /\s/.test(c.code) ? str(c.code) : c.code;
+        L.push(rule + ' ^code[' + i + '] = ' + (c.system || '') + '#' + code + (c.display ? ' ' + str(c.display) : ''));
+      });
+      if (e.binding && e.binding.valueSet) L.push(rule + ' from ' + e.binding.valueSet + ' (' + e.binding.strength + ')');
+      // a constraint that says nothing still has to name the path its children hang from
+      if (n.children.length && L[L.length - 1].indexOf(rule) !== 0) L.push(rule);
+      n.children.forEach(function (c) { write(c, indent + '  '); });
+    }
+    root.children.forEach(function (n) { write(n, ''); });
+    return L.join('\n') + '\n';
+  }
+
   // ---------------------------------------------------------------- Word
   // Every element of the model, inherited ones included, in model order.
   // Paths leave out the model's own name (it is the title) and FHIR's [x].
@@ -208,7 +288,7 @@
   }
 
   // Under Node (comparing with the Python output) there is no page to wire up.
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { toXmi: toXmi }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { toXmi: toXmi, toFsh: toFsh }; return; }
 
   // ---------------------------------------------------------------- the buttons
   var current = null;   // {sd, file} of the model shown
@@ -253,6 +333,11 @@
     onClick('btnDownloadXmi', function (m) {
       return buildChain(m.sd).then(function (chain) {
         save(toXmi(chain, lang), m.sd.name + '-' + lang + '.xmi', 'application/xml;charset=utf-8');
+      });
+    });
+    onClick('btnDownloadFsh', function (m) {
+      return window.CARESETS_MODELS.resolveParent(m.sd).then(function (parent) {
+        save(toFsh(m.sd, parent, lang), m.sd.name + '-' + lang + '.fsh', 'text/plain;charset=utf-8');
       });
     });
     onClick('btnDownloadWord', function (m) {

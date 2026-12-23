@@ -119,7 +119,7 @@
       '#ranker: tight-tree',
       '#fill: #FEFECE; #F3F3F3',
       '#stroke: #33322E',
-      '#arrowSize: 0.9',
+      '#arrowSize: 0.4',    // nomnoml multiplies this by the spacing
       '#.reference: fill=#D9D9D9 dashed',
       // a class-shaped box: its title compartment is bold and separated, so the
       // caption (attribute · strength) stands out from the ValueSet name below it
