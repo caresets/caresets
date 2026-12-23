@@ -1,8 +1,8 @@
-/* Import a data dictionary spreadsheet (.xlsx or .csv) into the model viewer.
+/* The Work page: import data dictionary spreadsheets (.xlsx or .csv), several
+ * at a time, and look at each the way the published models are shown.
  *
- * The file is read in the browser and shown like any other model - tree,
- * diagrams, downloads. It is not uploaded, and nothing on the site changes:
- * a reload brings the published models back.
+ * The files are read in the browser and the models kept in memory. Nothing is
+ * uploaded, nothing on the site changes, and a reload clears them.
  *
  * Layout: the "Project Data Dictionary Template", and "Logical Model
  * Template.xlsx" in this repository (import_logical_model_xlsx.py reads the
@@ -272,55 +272,107 @@
     var button = document.getElementById('btnImport');
     if (!button) return;
     var input = document.getElementById('importFile');
-    var box = document.getElementById('importNotice');
-    var picker = document.getElementById('importSheet');
-    var message = document.getElementById('importMessage');
-    var ui = JSON.parse(box.dataset.messages);
-    var sheets = [], sets = [];
+    var notice = document.getElementById('importNotice');
+    var table = document.getElementById('importedModels');
+    var view = document.getElementById('modelView');
+    var glossarySystem = document.getElementById('modelViewerMain').dataset.glossarySystem;
+    var ui = JSON.parse(notice.dataset.messages);
+    var models = [];      // {file, sheet, sd, count}, in memory only
+    var current = null;   // the one shown
 
-    function say(lines) {
-      box.hidden = false;
-      message.textContent = '';
-      lines.forEach(function (line) {
-        message.appendChild(document.createElement('div')).textContent = line;
+    // -> the models of one file; rejects when it has none
+    function read(file) {
+      if (file.size > MAX_BYTES) return Promise.reject(fail('unreadable'));
+      var reading = /\.csv$/i.test(file.name) ? file.text().then(function (t) { return readCsv(t, file.name); })
+        : file.arrayBuffer().then(readXlsx);
+      return reading.then(function (sheets) {
+        var sets = sheets.map(dataSet).filter(function (s) { return s && s.records.length; });
+        if (!sets.length) throw fail('no_data');
+        return sets.map(function (set) {
+          var model = toModel(set, modelInfo(sheets, set.name), glossarySystem);
+          model.file = file.name;
+          model.sheet = set.name;
+          return model;
+        });
       });
     }
-    function show(set) {
-      var system = document.getElementById('modelViewerMain').dataset.glossarySystem;
-      var result = toModel(set, modelInfo(sheets, set.name), system);
-      document.dispatchEvent(new CustomEvent('caresets:show-model', { detail: { sd: result.sd } }));
-      var lines = [ui.done.replace('%n', result.count).replace('%s', set.name)];
-      if (result.duplicates.length) lines.push(ui.duplicates + ' ' + result.duplicates.join(', '));
-      if (result.cardinality.length) lines.push(ui.cardinality + ' ' + result.cardinality.join(', '));
-      say(lines);
+
+    // Importing a file again replaces its models; other files keep theirs,
+    // also when a data set has the same name.
+    function keep(model) {
+      for (var i = 0; i < models.length; i++) {
+        if (models[i].file === model.file && models[i].sheet === model.sheet) { models[i] = model; return; }
+      }
+      models.push(model);
+    }
+
+    function show(model) {
+      current = model;
+      view.hidden = !model;
+      list();
+      if (model) document.dispatchEvent(new CustomEvent('caresets:show-model', { detail: { sd: model.sd } }));
+    }
+
+    function list() {
+      var body = table.tBodies[0];
+      body.textContent = '';
+      table.hidden = !models.length;
+      models.forEach(function (m) {
+        var row = body.insertRow();
+        function action(label, run) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'work-action';
+          b.textContent = label;
+          b.addEventListener('click', run);
+          row.insertCell().appendChild(b);
+          return b;
+        }
+        var title = m.sd.title || m.sd.name;
+        var open = action(title, function () { show(m); });
+        if (m === current) { row.className = 'is-current'; open.setAttribute('aria-current', 'true'); }
+        row.insertCell().textContent = m.file + (m.sheet && !/\.csv$/i.test(m.file) ? ' \u203a ' + m.sheet : '');
+        row.insertCell().textContent = m.count;
+        action(ui.remove, function () {
+          var at = models.indexOf(m);
+          models.splice(at, 1);
+          if (m === current) show(models[Math.min(at, models.length - 1)] || null);
+          else list();
+        }).setAttribute('aria-label', ui.remove + ': ' + title);
+      });
     }
 
     button.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
-      var file = input.files[0];
+      var files = Array.from(input.files);
       input.value = '';                      // so the same file can be picked again
-      if (!file) return;
-      var csv = /\.csv$/i.test(file.name);
-      var reading = file.size > MAX_BYTES ? Promise.reject(fail('unreadable'))
-        : csv ? file.text().then(function (t) { return readCsv(t, file.name); })
-          : file.arrayBuffer().then(readXlsx);
-      reading.then(function (read) {
-        var found = read.map(dataSet).filter(function (s) { return s && s.records.length; });
-        if (!found.length) throw fail('no_data');
-        sheets = read;
-        sets = found;
-        picker.textContent = '';
-        sets.forEach(function (s, i) { picker.add(new Option(s.name, i)); });
-        picker.parentNode.hidden = sets.length < 2;
-        show(sets[0]);
-      }).catch(function (e) {
-        console.error('Import error:', e);
-        picker.parentNode.hidden = true;
-        say([file.name + ': ' + (ui[e.key] || ui.unreadable)]);
+      if (!files.length) return;
+      Promise.all(files.map(function (file) {
+        return read(file).then(function (read) { return { models: read, lines: [] }; }, function (e) {
+          console.error('Import error:', file.name, e);
+          return { models: [], lines: [file.name + ': ' + (ui[e.key] || ui.unreadable)] };
+        });
+      })).then(function (results) {
+        var lines = [], first = null;
+        results.forEach(function (r) {
+          lines = lines.concat(r.lines);
+          r.models.forEach(function (m) {
+            keep(m);
+            first = first || m;
+            ['duplicates', 'cardinality'].forEach(function (k) {
+              if (m[k].length) lines.push(m.file + ' \u203a ' + m.sheet + ': ' + ui[k] + ' ' + m[k].join(', '));
+            });
+          });
+        });
+        notice.textContent = '';
+        notice.hidden = !lines.length;
+        lines.forEach(function (line) { notice.appendChild(document.createElement('div')).textContent = line; });
+        if (first) show(first);
       });
     });
-    picker.addEventListener('change', function () { show(sets[+picker.value]); });
-    // choosing a published model ends the import
-    document.addEventListener('caresets:model-loaded', function (ev) { if (!ev.detail.local) box.hidden = true; });
+
+    // The models live in this page only: leaving it, also for another
+    // language, loses them.
+    window.addEventListener('beforeunload', function (e) { if (models.length) e.preventDefault(); });
   });
 })();
